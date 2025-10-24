@@ -1,0 +1,65 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: credit_union_db
+    environment:
+      POSTGRES_DB: credit_union
+      POSTGRES_USER: credit_union_user
+      POSTGRES_PASSWORD: credit_union_password
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./sql:/docker-entrypoint-initdb.d
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U credit_union_user -d credit_union"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - credit_union_network
+
+  # FastAPI Application
+  api:
+    build: .
+    container_name: credit_union_api
+    environment:
+      DATABASE_URL: postgresql://credit_union_user:credit_union_password@postgres:5432/credit_union
+      SECRET_KEY: your-secret-key-change-in-production
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./app:/app/app
+    networks:
+      - credit_union_network
+    restart: unless-stopped
+
+  # pgAdmin (optional, for database management)
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: credit_union_pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@creditunion.local
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+    networks:
+      - credit_union_network
+    profiles:
+      - tools
+
+volumes:
+  postgres_data:
+
+networks:
+  credit_union_network:
+    driver: bridge
