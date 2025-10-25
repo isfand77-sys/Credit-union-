@@ -1,0 +1,21 @@
+version: '3.8'
+
+services:
+  # Frontend Application
+  frontend:
+    build: .
+    container_name: credit_union_frontend
+    environment:
+      - VITE_API_URL=http://localhost:8000
+    ports:
+      - "3000:4173"
+    networks:
+      - credit_union_network
+
+networks:
+  credit_union_network:
+    driver: bridge
+
+
+
+
